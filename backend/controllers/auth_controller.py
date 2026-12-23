@@ -499,6 +499,112 @@
 #         content={"message": "Logout successful"},
 #     )
 
+# -------------------------
+# Google Login / Signup
+# -------------------------
+# async def google_login(request: Request):
+#     try:
+#         if not GOOGLE_CLIENT_ID:
+#             return JSONResponse(
+#                 status_code=500,
+#                 content={"message": "Google sign-in is not configured on the server"},
+#             )
+
+#         data = await request.json()
+#         credential = data.get("credential")
+
+#         if not credential:
+#             return JSONResponse(
+#                 status_code=400,
+#                 content={"message": "Google credential is required"},
+#             )
+
+#         # Verify the ID token with Google's verification library.
+#         try:
+#             google_user = id_token.verify_oauth2_token(
+#                 credential,
+#                 google_requests.Request(),
+#                 GOOGLE_CLIENT_ID,
+#             )
+#         except ValueError:
+#             return JSONResponse(
+#                 status_code=401,
+#                 content={"message": "Invalid or expired Google credential"},
+#             )
+
+#         email = google_user.get("email", "").strip().lower()
+#         google_id = google_user.get("sub")
+#         name = google_user.get("name") or email.split("@")[0]
+
+#         if (
+#             not email
+#             or not google_id
+#             or google_user.get("email_verified") is not True
+#         ):
+#             return JSONResponse(
+#                 status_code=401,
+#                 content={"message": "Google account email could not be verified"},
+#             )
+
+#         users = request.app.state.db.users
+#         user_data = users.find_one({"email": email})
+
+#         if user_data:
+#             # Only allow Google login for accounts previously created through
+#             # this Google flow. Do not silently link password-based accounts.
+#             if user_data.get("googleId") != google_id:
+#                 return JSONResponse(
+#                     status_code=409,
+#                     content={
+#                         "message": (
+#                             "An account already exists with this email. "
+#                             "Please log in with your email and password."
+#                         )
+#                     },
+#                 )
+
+#             user = User.from_mongo(user_data)
+
+#         else:
+#             # Google-created accounts are always regular user accounts.
+#             user = User(name=name, email=email, role="user")
+#             user.password = None
+#             user.isVerified = True
+
+#             user_document = user.to_mongo()
+#             user_document["googleId"] = google_id
+
+#             result = users.insert_one(user_document)
+#             user._id = result.inserted_id
+
+#             try:
+#                 send_email(
+#                     email,
+#                     "Welcome to Lexora",
+#                     f"Hello {user.name}, welcome to Lexora!",
+#                 )
+#             except Exception as email_error:
+#                 print("Welcome email error:", email_error)
+
+#         token = generate_token(user._id)
+
+#         return JSONResponse(
+#             status_code=200,
+#             content={
+#                 "message": "Google sign-in successful",
+#                 "token": token,
+#                 "user": user.to_json(),
+#             },
+#         )
+
+#     except Exception as e:
+#         print("Google login error:", str(e))
+#         return JSONResponse(
+#             status_code=500,
+#             content={"message": "Server error during Google sign-in"},
+#         )
+
+
 
 
 
@@ -633,113 +739,6 @@ async def login(request: Request):
             status_code=500,
             content={"message": "Server error during login"},
         )
-
-
-# -------------------------
-# Google Login / Signup
-# -------------------------
-# async def google_login(request: Request):
-#     try:
-#         if not GOOGLE_CLIENT_ID:
-#             return JSONResponse(
-#                 status_code=500,
-#                 content={"message": "Google sign-in is not configured on the server"},
-#             )
-
-#         data = await request.json()
-#         credential = data.get("credential")
-
-#         if not credential:
-#             return JSONResponse(
-#                 status_code=400,
-#                 content={"message": "Google credential is required"},
-#             )
-
-#         # Verify the ID token with Google's verification library.
-#         try:
-#             google_user = id_token.verify_oauth2_token(
-#                 credential,
-#                 google_requests.Request(),
-#                 GOOGLE_CLIENT_ID,
-#             )
-#         except ValueError:
-#             return JSONResponse(
-#                 status_code=401,
-#                 content={"message": "Invalid or expired Google credential"},
-#             )
-
-#         email = google_user.get("email", "").strip().lower()
-#         google_id = google_user.get("sub")
-#         name = google_user.get("name") or email.split("@")[0]
-
-#         if (
-#             not email
-#             or not google_id
-#             or google_user.get("email_verified") is not True
-#         ):
-#             return JSONResponse(
-#                 status_code=401,
-#                 content={"message": "Google account email could not be verified"},
-#             )
-
-#         users = request.app.state.db.users
-#         user_data = users.find_one({"email": email})
-
-#         if user_data:
-#             # Only allow Google login for accounts previously created through
-#             # this Google flow. Do not silently link password-based accounts.
-#             if user_data.get("googleId") != google_id:
-#                 return JSONResponse(
-#                     status_code=409,
-#                     content={
-#                         "message": (
-#                             "An account already exists with this email. "
-#                             "Please log in with your email and password."
-#                         )
-#                     },
-#                 )
-
-#             user = User.from_mongo(user_data)
-
-#         else:
-#             # Google-created accounts are always regular user accounts.
-#             user = User(name=name, email=email, role="user")
-#             user.password = None
-#             user.isVerified = True
-
-#             user_document = user.to_mongo()
-#             user_document["googleId"] = google_id
-
-#             result = users.insert_one(user_document)
-#             user._id = result.inserted_id
-
-#             try:
-#                 send_email(
-#                     email,
-#                     "Welcome to Lexora",
-#                     f"Hello {user.name}, welcome to Lexora!",
-#                 )
-#             except Exception as email_error:
-#                 print("Welcome email error:", email_error)
-
-#         token = generate_token(user._id)
-
-#         return JSONResponse(
-#             status_code=200,
-#             content={
-#                 "message": "Google sign-in successful",
-#                 "token": token,
-#                 "user": user.to_json(),
-#             },
-#         )
-
-#     except Exception as e:
-#         print("Google login error:", str(e))
-#         return JSONResponse(
-#             status_code=500,
-#             content={"message": "Server error during Google sign-in"},
-#         )
-
 
 
 async def google_login(request: Request):
